@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFS Algorithm Simulation</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#667085; --line:#98a2b3; --bd:#d0d5dd;
+  --tree:#16a34a; --exam:#2563eb; --exam-soft:#dbeafe; --skip:#dc2626;
+  --white:#ffffff; --gray:#b8bec9; --black:#1d2433; --hl:#fff4cc; --code:#f2f4f7;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1420; --panel:#171e2c; --ink:#e6e9f0; --muted:#98a2b3; --line:#667085; --bd:#344054;
+    --tree:#22c55e; --exam:#60a5fa; --exam-soft:#1e3a5f; --skip:#f87171; --hl:#3d3412; --code:#111827;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1420; --panel:#171e2c; --ink:#e6e9f0; --muted:#98a2b3; --line:#667085; --bd:#344054;
+  --tree:#22c55e; --exam:#60a5fa; --exam-soft:#1e3a5f; --skip:#f87171; --hl:#3d3412; --code:#111827;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+svg{width:100%;height:auto;display:block}
+.edge{stroke:var(--line);stroke-width:2.5}
+.edge.tree{stroke:var(--tree);stroke-width:6}
+.edge.exam{stroke:var(--exam);stroke-width:7}
+.edge.skip{stroke:var(--skip);stroke-width:5;stroke-dasharray:8 6}
+.node circle{stroke:var(--ink);stroke-width:2.5}
+.node .dv{font-size:20px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.node .nm{font-size:19px;font-weight:700;font-style:italic;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.node.cur circle{stroke:var(--exam);stroke-width:6}
+.node.vv circle{stroke:var(--exam);stroke-width:4;stroke-dasharray:5 4}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,select{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--exam);border-color:var(--exam);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input[type=range]{flex:1;min-width:140px}
+.stepno{color:var(--muted);font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+.msg{margin-top:12px;padding:10px 12px;border-left:4px solid var(--exam);background:var(--exam-soft);border-radius:6px;min-height:48px}
+pre.code{margin:0;background:var(--code);border-radius:8px;padding:8px 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+pre.code div{padding:0 12px;white-space:pre}
+pre.code div.on{background:var(--hl);font-weight:700}
+pre.code span.ln{color:var(--muted);display:inline-block;width:24px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--bd);text-align:center}
+th{color:var(--muted);font-weight:600;font-size:13px}
+tr.cur td{background:var(--exam-soft);font-weight:700}
+td.chg{color:var(--exam);font-weight:800}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);vertical-align:-1px;margin-right:5px}
+.queue{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:44px}
+.qcell{min-width:44px;padding:6px 8px;border:2px solid var(--bd);border-radius:8px;text-align:center;font-weight:700}
+.qcell i{font-size:16px}
+.qcell small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.qcell.new{border-color:var(--exam);background:var(--exam-soft)}
+.qlab{font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:24px;height:0;border-top:4px solid;vertical-align:middle;margin-right:5px}
+.side{display:flex;flex-direction:column;gap:16px}
+.levels{font-size:14px;margin-top:10px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Breadth-First Search: BFS(G, s)</h1>
+  <p class="sub">Step through the textbook pseudocode on the undirected graph with source <b><i>s</i></b>. The number inside each vertex is <b>v.d</b>, its distance from s. Use the buttons or the ← / → keys.</p>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <svg id="g" viewBox="0 0 660 330" aria-label="Graph"></svg>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--white)"></span>WHITE (undiscovered)</span>
+          <span><span class="sw" style="background:var(--gray)"></span>GRAY (in queue)</span>
+          <span><span class="sw" style="background:var(--black)"></span>BLACK (done)</span>
+        </div>
+        <div class="legend">
+          <span><i style="border-color:var(--tree)"></i>Tree edge (v.π, v)</span>
+          <span><i style="border-color:var(--exam)"></i>Edge being checked</span>
+          <span><i style="border-color:var(--skip);border-top-style:dashed"></i>Neighbour not WHITE → skip</span>
+        </div>
+        <div class="controls">
+          <button id="reset">⏮ Reset</button>
+          <button id="prev">◀ Prev</button>
+          <button id="play" class="primary">▶ Play</button>
+          <button id="next">Next ▶</button>
+          <select id="speed" aria-label="Speed">
+            <option value="1800">Slow</option>
+            <option value="1000" selected>Normal</option>
+            <option value="450">Fast</option>
+          </select>
+          <input id="slider" type="range" min="0" value="0" aria-label="Step">
+          <span class="stepno" id="stepno"></span>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>FIFO queue Q</h2>
+        <div class="queue" id="queue"></div>
+        <div class="levels" id="levels"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Pseudocode</h2>
+        <pre class="code" id="code"></pre>
+      </div>
+      <div class="card">
+        <h2>Vertex attributes</h2>
+        <table id="tbl"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const V=['r','s','t','u','v','w','x','y'];
+const pos={r:[80,80],s:[240,80],t:[420,80],u:[580,80],v:[80,250],w:[240,250],x:[420,250],y:[580,250]};
+// Adjacency lists ordered so the run matches the textbook's Figure 22.3
+const ADJ={s:['w','r'],r:['s','v'],w:['s','t','x'],t:['w','x','u'],x:['w','t','u','y'],v:['r'],u:['t','x','y'],y:['x','u']};
+const EDGES=[['r','s'],['r','v'],['s','w'],['w','t'],['w','x'],['t','x'],['t','u'],['x','u'],['x','y'],['u','y']];
+const ek=(a,b)=>a<b?a+b:b+a;
+const SRC='s';
+
+const CODE=['BFS(G, s)','for each vertex u ∈ G.V − {s}','    u.color = WHITE','    u.d = ∞','    u.π = NIL',
+ 's.color = GRAY','s.d = 0','s.π = NIL','Q = ∅','ENQUEUE(Q, s)','while Q ≠ ∅','    u = DEQUEUE(Q)',
+ '    for each v ∈ G.Adj[u]','        if v.color == WHITE','            v.color = GRAY','            v.d = u.d + 1',
+ '            v.π = u','            ENQUEUE(Q, v)','    u.color = BLACK'];
+
+/* ---------- build steps by running BFS ---------- */
+const steps=[];const color={},d={},pi={};let Q=null;
+function snap(lines,msg,ex={}){
+  steps.push({lines,msg,color:{...color},d:{...d},pi:{...pi},Q:Q?[...Q]:null,cur:ex.cur||null,vv:ex.vv||null,
+    exam:ex.exam||null,skip:!!ex.skip,chg:ex.chg||null,newQ:ex.newQ||null});
+}
+snap([],'Start. G is an undirected graph with 8 vertices and 10 edges. The source is s. BFS will find the shortest distance (number of edges) from s to every vertex.');
+V.filter(x=>x!==SRC).forEach(x=>{color[x]='WHITE';d[x]=Infinity;pi[x]=null;});
+snap([1,2,3,4],'Lines 1–4: every vertex except s becomes WHITE, with d = ∞ and π = NIL.');
+color[SRC]='GRAY'; snap([5],'Line 5: s.color = GRAY (s is discovered).',{chg:SRC,cur:SRC});
+d[SRC]=0; snap([6],'Line 6: s.d = 0 (the distance from s to itself is 0).',{chg:SRC,cur:SRC});
+pi[SRC]=null; snap([7],'Line 7: s.π = NIL (the source has no parent).',{chg:SRC,cur:SRC});
+Q=[]; snap([8],'Line 8: Q = ∅ (empty FIFO queue).');
+Q.push(SRC); snap([9],'Line 9: ENQUEUE(Q, s). Q = [s].',{newQ:SRC});
+while(Q.length){
+  snap([10],`Line 10: Q = [${Q.join(', ')}] is not empty, so the loop continues.`);
+  const u=Q.shift();
+  snap([11],`Line 11: u = DEQUEUE(Q) = <b>${u}</b> (the vertex at the head of the queue, d = ${d[u]}). Now explore all of ${u}'s neighbours: ${ADJ[u].join(', ')}.`,{cur:u});
+  for(const v of ADJ[u]){
+    const k=ek(u,v);
+    if(color[v]==='WHITE'){
+      snap([12,13],`Lines 12–13: neighbour <b>${v}</b> is WHITE → discover it.`,{cur:u,vv:v,exam:k});
+      color[v]='GRAY';d[v]=d[u]+1;pi[v]=u;
+      snap([14,15,16],`Lines 14–16: ${v}.color = GRAY, ${v}.d = ${u}.d + 1 = ${d[u]} + 1 = <b>${d[v]}</b>, ${v}.π = ${u}.`,{cur:u,vv:v,exam:k,chg:v});
+      Q.push(v);
+      snap([17],`Line 17: ENQUEUE(Q, ${v}). ${v} joins the tail of the queue. Q = [${Q.join(', ')}].`,{cur:u,vv:v,exam:k,newQ:v});
+    } else {
+      snap([12,13],`Lines 12–13: neighbour <b>${v}</b> is ${color[v]} (already discovered) → skip it.`,{cur:u,vv:v,exam:k,skip:true});
+    }
+  }
+  color[u]='BLACK';
+  snap([18],`Line 18: all neighbours of ${u} have been checked, so ${u}.color = BLACK.`,{cur:u,chg:u});
+}
+snap([10],'Line 10: Q is empty, so BFS stops. Every vertex reachable from s is BLACK, and v.d is its shortest-path distance from s. The green edges form the <b>breadth-first tree</b>.');
+
+/* ---------- draw ---------- */
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('g');
+const mk=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+const edgeEl={};
+EDGES.forEach(([a,b])=>{const[x1,y1]=pos[a],[x2,y2]=pos[b];edgeEl[ek(a,b)]=mk('line',{x1,y1,x2,y2,class:'edge'});});
+const R=30,nodeEl={};
+V.forEach(v=>{const[x,y]=pos[v];const g=mk('g',{class:'node'});const c=mk('circle',{cx:x,cy:y,r:R},g);
+  const dv=mk('text',{x,y,class:'dv'},g);const ny=y<150?y-R-16:y+R+18;mk('text',{x,y:ny,class:'nm'},g).textContent=v;nodeEl[v]={g,c,dv};});
+
+const codeEl=document.getElementById('code');
+CODE.forEach((l,i)=>{const dv=document.createElement('div');dv.innerHTML=`<span class="ln">${i||''}</span>`+l;codeEl.appendChild(dv);});
+
+/* ---------- render ---------- */
+let cur=0;const slider=document.getElementById('slider');slider.max=steps.length-1;
+const FILL={WHITE:'var(--white)',GRAY:'var(--gray)',BLACK:'var(--black)'};
+const fmt=x=>x===Infinity?'∞':x;
+function render(){
+  const s=steps[cur];
+  [...codeEl.children].forEach((dv,i)=>dv.classList.toggle('on',s.lines.includes(i)));
+  document.getElementById('msg').innerHTML=s.msg;
+  document.getElementById('stepno').textContent=`Step ${cur} / ${steps.length-1}`;slider.value=cur;
+  const tree=new Set(V.filter(v=>s.pi[v]).map(v=>ek(v,s.pi[v])));
+  EDGES.forEach(([a,b])=>{const k=ek(a,b);let c='';
+    if(s.exam===k)c=s.skip?'skip':'exam';else if(tree.has(k))c='tree';
+    edgeEl[k].setAttribute('class','edge '+c);});
+  V.forEach(v=>{const n=nodeEl[v];const col=s.color[v]||'WHITE';
+    n.c.setAttribute('fill',FILL[col]);n.dv.setAttribute('fill',col==='BLACK'?'#ffffff':'#1d2433');
+    n.dv.textContent=s.d[v]!==undefined?fmt(s.d[v]):'';
+    n.g.setAttribute('class','node'+(s.cur===v?' cur':s.vv===v?' vv':''));});
+  let h='<tr><th>vertex</th><th>color</th><th>d</th><th>π</th></tr>';
+  V.forEach(v=>{const c=s.chg===v?' class="chg"':'';const col=s.color[v];
+    h+=`<tr class="${s.cur===v?'cur':''}"><td><i>${v}</i></td><td${c}>${col?`<span class="sw" style="background:${FILL[col]}"></span>${col}`:'–'}</td><td${c}>${s.d[v]!==undefined?fmt(s.d[v]):'–'}</td><td${c}>${col?(s.pi[v]||'NIL'):'–'}</td></tr>`;});
+  document.getElementById('tbl').innerHTML=h;
+  const q=document.getElementById('queue');
+  if(s.Q===null)q.innerHTML='<span style="color:var(--muted)">Not created yet (line 8)</span>';
+  else if(!s.Q.length)q.innerHTML='<span class="qlab">Q = ∅ (empty)</span>';
+  else q.innerHTML='<span class="qlab">head →</span>'+s.Q.map(x=>`<div class="qcell${x===s.newQ?' new':''}"><i>${x}</i><small>d=${fmt(s.d[x])}</small></div>`).join('')+'<span class="qlab">← tail</span>';
+  // levels
+  const lv={};V.forEach(v=>{if(s.d[v]!==undefined&&s.d[v]!==Infinity)(lv[s.d[v]]=lv[s.d[v]]||[]).push(v);});
+  const keys=Object.keys(lv).sort((a,b)=>a-b);
+  document.getElementById('levels').innerHTML=keys.length?'<b>Discovered by distance:</b><br>'+keys.map(k=>`d = ${k}: <i>${lv[k].join(', ')}</i>`).join('<br>'):'';
+  document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===steps.length-1;
+}
+let timer=null;
+function stop(){clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ Play';}
+function go(n){cur=Math.max(0,Math.min(steps.length-1,n));render();if(cur===steps.length-1)stop();}
+document.getElementById('next').onclick=()=>{stop();go(cur+1)};
+document.getElementById('prev').onclick=()=>{stop();go(cur-1)};
+document.getElementById('reset').onclick=()=>{stop();go(0)};
+slider.oninput=()=>{stop();go(+slider.value)};
+document.getElementById('play').onclick=()=>{if(timer){stop();return;}if(cur===steps.length-1)go(0);
+  document.getElementById('play').textContent='⏸ Pause';timer=setInterval(()=>go(cur+1),+document.getElementById('speed').value);};
+document.getElementById('speed').onchange=()=>{if(timer){stop();document.getElementById('play').click();}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();go(cur+1)}if(e.key==='ArrowLeft'){stop();go(cur-1)}});
+render();
+</script>
+</body>
+</html>
