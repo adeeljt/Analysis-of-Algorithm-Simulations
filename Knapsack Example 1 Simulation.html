@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knapsack Example 1</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#667085; --bd:#d0d5dd;
+  --cur:#2563eb; --cur-soft:#dbeafe; --up:#d97706; --up-soft:#fef3c7; --dg:#7c3aed; --dg-soft:#ede9fe;
+  --ok:#16a34a; --ok-soft:#dcfce7; --bad:#dc2626; --hl:#fff4cc; --code:#f2f4f7; --cell:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1420; --panel:#171e2c; --ink:#e6e9f0; --muted:#98a2b3; --bd:#344054;
+    --cur:#60a5fa; --cur-soft:#1e3a5f; --up:#fbbf24; --up-soft:#3d2e0a; --dg:#a78bfa; --dg-soft:#2e1f5e;
+    --ok:#22c55e; --ok-soft:#14532d; --bad:#f87171; --hl:#3d3412; --code:#111827; --cell:#1f2937;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1420; --panel:#171e2c; --ink:#e6e9f0; --muted:#98a2b3; --bd:#344054;
+  --cur:#60a5fa; --cur-soft:#1e3a5f; --up:#fbbf24; --up-soft:#3d2e0a; --dg:#a78bfa; --dg-soft:#2e1f5e;
+  --ok:#22c55e; --ok-soft:#14532d; --bad:#f87171; --hl:#3d3412; --code:#111827; --cell:#1f2937;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1220px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.sub-card{margin-top:14px;padding:12px}
+.tblwrap{overflow-x:auto}
+table.dp{border-collapse:separate;border-spacing:5px;margin:0 auto}
+table.dp th{font-size:14px;color:var(--muted);font-weight:600;padding:2px 6px}
+table.dp th.rh{text-align:right;white-space:nowrap;padding-right:8px}
+table.dp td{width:64px;height:48px;background:var(--cell);border:2px solid var(--bd);border-radius:9px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+table.dp td.empty{color:transparent}
+table.dp td.cur{border-color:var(--cur);background:var(--cur-soft);color:var(--cur);box-shadow:0 0 0 3px var(--cur-soft)}
+table.dp td.up{border-color:var(--up);background:var(--up-soft)}
+table.dp td.dg{border-color:var(--dg);background:var(--dg-soft)}
+table.dp td.path{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+table.dp td.ans{border-color:var(--ok);background:var(--ok);color:#fff}
+.caphead{font-size:14px;color:var(--muted);text-align:center;margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:13px;color:var(--muted);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:14px;border-radius:4px;border:2px solid}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,select{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--cur);border-color:var(--cur);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input[type=range]{flex:1;min-width:140px}
+.stepno{color:var(--muted);font-variant-numeric:tabular-nums;min-width:90px;text-align:right}
+.msg{margin-top:12px;padding:10px 12px;border-left:4px solid var(--cur);background:var(--cur-soft);border-radius:6px;min-height:72px}
+.msg.ok{border-color:var(--ok);background:var(--ok-soft)}
+.msg.warn{border-color:var(--bad)}
+.o{color:var(--up);font-weight:700}.p{color:var(--dg);font-weight:700}.g{color:var(--ok);font-weight:700}.bl{color:var(--cur);font-weight:700}.r{color:var(--bad);font-weight:700}
+.row2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+@media (max-width:600px){.row2{grid-template-columns:1fr}}
+table.items{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+table.items th{font-size:12.5px;color:var(--muted);font-weight:600;padding:3px;text-align:center}
+table.items td{padding:5px 3px;text-align:center;border-top:1px solid var(--bd)}
+table.items tr.cur td{background:var(--cur-soft);font-weight:700}
+table.items tr.take td{background:var(--ok-soft);color:var(--ok);font-weight:700}
+table.items tr.skip td{color:var(--muted);text-decoration:line-through}
+.sack{display:flex;align-items:flex-end;gap:12px}
+.bag{width:120px;height:130px;border:3px solid var(--ink);border-top:none;border-radius:0 0 22px 22px;display:flex;flex-direction:column-reverse;padding:4px;gap:3px;flex-shrink:0}
+.bag .it{border-radius:5px;background:var(--ok);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.baginfo{font-size:15px;line-height:1.7}
+.baginfo b{font-size:19px}
+pre.code{margin:0;background:var(--code);border-radius:8px;padding:8px 0;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+pre.code div{padding:0 12px;white-space:pre}
+pre.code div.on{background:var(--hl);font-weight:700}
+pre.code div.hd{font-weight:700;margin-top:6px}
+pre.code span.ln{color:var(--muted);display:inline-block;width:22px}
+.side{display:flex;flex-direction:column;gap:16px}
+.greedy{font-size:14px;line-height:1.7}
+.greedy code{font-size:13px}
+.phase{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ph{padding:3px 10px;border-radius:999px;border:1px solid var(--bd);font-size:13px;color:var(--muted)}
+.ph.on{background:var(--cur);border-color:var(--cur);color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>0/1 Knapsack (Dynamic Programming): Example 1 (weights in ascending order)</h1>
+  <p class="sub">Capacity W = 5, items with weights 1, 2, 3. This is your textbook's Figure 16.2 example with the weights divided by 10. Use the buttons or the ← / → keys.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="phase" id="phase">
+        <span class="ph" data-p="1">Fill the table</span>
+        <span class="ph" data-p="2">Trace back the items</span>
+        <span class="ph" data-p="3">Answer</span>
+      </div>
+      <div class="caphead">K[i][w] = best value using the first i items with capacity w</div>
+      <div class="tblwrap"><table class="dp" id="dp"></table></div>
+      <div class="legend">
+        <span><i style="border-color:var(--cur);background:var(--cur-soft)"></i>current cell</span>
+        <span><i style="border-color:var(--up);background:var(--up-soft)"></i>leave item (cell above)</span>
+        <span><i style="border-color:var(--dg);background:var(--dg-soft)"></i>take item (up-left by wᵢ)</span>
+        <span><i style="border-color:var(--ok);background:var(--ok-soft)"></i>traceback path</span>
+      </div>
+      <div class="controls">
+        <button id="reset">⏮ Reset</button>
+        <button id="prev">◀ Prev</button>
+        <button id="play" class="primary">▶ Play</button>
+        <button id="next">Next ▶</button>
+        <select id="speed" aria-label="Speed">
+          <option value="2600">Slow</option>
+          <option value="1500" selected>Normal</option>
+          <option value="700">Fast</option>
+        </select>
+        <input id="slider" type="range" min="0" value="0" aria-label="Step">
+        <span class="stepno" id="stepno"></span>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="card sub-card">
+        <div class="row2">
+          <div>
+            <h2>Items (capacity W = <span id="Wv"></span>)</h2>
+            <table class="items" id="items"></table>
+          </div>
+          <div>
+            <h2>Knapsack</h2>
+            <div class="sack"><div class="bag" id="bag"></div><div class="baginfo" id="baginfo"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Pseudocode</h2>
+        <pre class="code" id="code"></pre>
+      </div>
+      <div class="card">
+        <h2>Greedy (best value per weight) for comparison</h2>
+        <div class="greedy" id="greedy"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA={"W":5,"items":[{"n":"1","w":1,"v":60},{"n":"2","w":2,"v":100},{"n":"3","w":3,"v":120}]};
+const {W,items}=DATA;const n=items.length;
+const CODE=[['h','KNAPSACK(w, v, n, W)'],['L1','for c = 0 to W'],['L2','    K[0][c] = 0'],['L3','for i = 1 to n'],['L4','    K[i][0] = 0'],
+ ['L5','    for c = 1 to W'],['L6','        if wᵢ > c'],['L7','            K[i][c] = K[i−1][c]'],
+ ['L8','        else K[i][c] = max(K[i−1][c],'],['L8b','                 vᵢ + K[i−1][c − wᵢ])'],['L9','return K[n][W]'],
+ ['h','FIND-ITEMS(K, w, n, W)'],['T1','c = W'],['T2','for i = n downto 1'],['T3','    if K[i][c] ≠ K[i−1][c]'],['T4','        take item i'],['T5','        c = c − wᵢ'],['T6','    else skip item i']];
+
+/* ---------- build steps ---------- */
+const K=[...Array(n+1)].map(()=>Array(W+1).fill(null));
+const steps=[];
+function snap(phase,lines,msg,ex={}){steps.push({phase,lines,msg,K:K.map(r=>[...r]),cls:ex.cls||{},itemCls:ex.itemCls||{},taken:ex.taken||[],mcls:ex.mcls||''});}
+const list=items.map(it=>`${it.n} (w=${it.w}, v=${it.v})`).join(', ');
+snap(1,[],`Start. Capacity W = ${W}. Items: ${list}. Each item is taken <b>whole</b> or <b>left behind</b>. Goal: the largest total value with total weight ≤ ${W}.`);
+for(let c=0;c<=W;c++)K[0][c]=0;
+const r0={};for(let c=0;c<=W;c++)r0['0,'+c]='cur';
+snap(1,['L1','L2'],'Lines 1–2: row i = 0 means <b>no items</b>, so the best value is 0 for every capacity.',{cls:r0});
+for(let i=1;i<=n;i++){const it=items[i-1];const ic={};ic[i-1]='cur';
+  K[i][0]=0;const z={};z[i+',0']='cur';
+  snap(1,['L3','L4'],`Lines 3–4: start row i = ${i} (add item ${it.n}: w=${it.w}, v=${it.v}). K[${i}][0] = 0, since nothing fits in capacity 0.`,{cls:z,itemCls:ic});
+  for(let c=1;c<=W;c++){
+    const cls={};cls[i+','+c]='cur';cls[(i-1)+','+c]='up';
+    if(it.w>c){K[i][c]=K[i-1][c];
+      snap(1,['L5','L6','L7'],`<b>K[${i}][${c}]</b>: item ${it.n} weighs <b>${it.w}</b> &gt; capacity <b>${c}</b>, so it <b>cannot fit</b>. Copy the cell above: <span class="o">K[${i-1}][${c}] = ${K[i-1][c]}</span>. Answer <span class="bl">${K[i][c]}</span>.`,{cls,itemCls:ic});}
+    else{cls[(i-1)+','+(c-it.w)]='dg';
+      const lv=K[i-1][c],tv=it.v+K[i-1][c-it.w];K[i][c]=Math.max(lv,tv);
+      snap(1,['L5','L6','L8','L8b'],`<b>K[${i}][${c}]</b>: item ${it.n} (w=${it.w}) fits in capacity ${c}.<br><span class="o">Leave it:</span> K[${i-1}][${c}] = ${lv}. &nbsp; <span class="p">Take it:</span> ${it.v} + K[${i-1}][${c}−${it.w}] = ${it.v} + ${K[i-1][c-it.w]} = ${tv}.<br>max(${lv}, ${tv}) = <span class="bl">${K[i][c]}</span> → ${tv>lv?`<span class="p">taking item ${it.n} is better</span>`:tv===lv?'both choices give the same value':`<span class="o">leaving item ${it.n} is better</span>`}.`,{cls,itemCls:ic});}
+  }
+}
+const a={};a[n+','+W]='ans';
+snap(1,['L9'],`Line 9: the table is complete. The best value is the bottom-right cell, <b>K[${n}][${W}] = ${K[n][W]}</b>. Now trace back to find <b>which</b> items give it.`,{cls:a,mcls:'ok'});
+let c=W;const taken=[],tp={},itemCls={};
+snap(2,['T1'],`FIND-ITEMS line 1: start at capacity c = ${W}, in the last row.`,{cls:{...a}});
+for(let i=n;i>=1;i--){const it=items[i-1];tp[i+','+c]='path';
+  const cls={...tp};cls[i+','+c]='cur';cls[(i-1)+','+c]='up';
+  if(K[i][c]!==K[i-1][c]){cls[(i-1)+','+(c-it.w)]='dg';taken.unshift(i-1);itemCls[i-1]='take';
+    snap(2,['T2','T3','T4','T5'],`Row ${i}: K[${i}][${c}] = ${K[i][c]} is <b>different</b> from the cell above (${K[i-1][c]}), so item ${it.n} <span class="g">was taken</span>. Put it in the knapsack. New capacity c = ${c} − ${it.w} = ${c-it.w}.`,{cls,itemCls:{...itemCls},taken:[...taken]});
+    c-=it.w;}
+  else{itemCls[i-1]='skip';
+    snap(2,['T2','T3','T6'],`Row ${i}: K[${i}][${c}] = ${K[i][c]} is the <b>same</b> as the cell above, so item ${it.n} was <span class="r">not taken</span>. Move up; capacity stays ${c}.`,{cls,itemCls:{...itemCls},taken:[...taken]});}
+}
+const fin={...tp};fin[n+','+W]='ans';items.forEach((_,i)=>{if(!itemCls[i])itemCls[i]='skip';});
+const tw=taken.reduce((s,i)=>s+items[i].w,0);
+snap(3,[],`<b>Answer:</b> take items <b>${taken.map(i=>items[i].n).join(' and ')}</b>. Total weight ${tw} ≤ ${W}, total value <b>${K[n][W]}</b>, the maximum possible. Running time O(n·W) = ${n} × ${W} cells.${DATA.unordered?' The items were <b>not</b> sorted by weight, and DP still found the best answer: the order of the items does not matter.':''}`,{cls:fin,itemCls:{...itemCls},taken:[...taken],mcls:'ok'});
+
+/* greedy comparison */
+const order=items.map((it,i)=>({...it,r:it.v/it.w})).sort((x,y)=>y.r-x.r);
+let cap=W,gv=0;const gl=[];
+for(const it of order){if(it.w<=cap){cap-=it.w;gv+=it.v;gl.push(`${it.n} (v/w = ${+it.r.toFixed(2)}): fits → <span class="g">take</span>`);}else gl.push(`${it.n} (v/w = ${+it.r.toFixed(2)}): w = ${it.w} &gt; space left ${cap} → <span class="r">skip</span>`);}
+document.getElementById('greedy').innerHTML=gl.join('<br>')+`<br><br>Greedy total: <b class="r">${gv}</b> &nbsp;·&nbsp; DP total: <b class="g">${K[n][W]}</b><br><span style="color:var(--muted)">Greedy leaves space it cannot fill, so it does not work for 0/1 knapsack.</span>`;
+
+/* ---------- static parts ---------- */
+document.getElementById('Wv').textContent=W;
+const codeEl=document.getElementById('code');const rows={};
+CODE.forEach(([k,l])=>{const d=document.createElement('div');
+  if(k==='h'){d.className='hd';d.textContent=l;}else{const num=k.endsWith('b')?'':k.slice(1);d.innerHTML=`<span class="ln">${num}</span>`+l.replace(/</g,'&lt;');rows[k]=d;}
+  codeEl.appendChild(d);});
+
+/* ---------- render ---------- */
+let cur=0;const slider=document.getElementById('slider');slider.max=steps.length-1;
+function render(){
+  const s=steps[cur];
+  for(const k in rows)rows[k].classList.toggle('on',s.lines.includes(k));
+  document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('on',+p.dataset.p===s.phase));
+  const m=document.getElementById('msg');m.innerHTML=s.msg;m.className='msg '+s.mcls;
+  document.getElementById('stepno').textContent=`Step ${cur} / ${steps.length-1}`;slider.value=cur;
+  let h='<tr><th></th>';for(let c=0;c<=W;c++)h+=`<th>w=${c}</th>`;h+='</tr>';
+  for(let i=0;i<=n;i++){h+=`<tr><th class="rh">${i===0?'i=0 (none)':`i=${i} (${items[i-1].n}: w${items[i-1].w}, v${items[i-1].v})`}</th>`;
+    for(let c=0;c<=W;c++){const v=s.K[i][c];let cl=v===null?'empty':'';if(s.cls[i+','+c])cl+=' '+s.cls[i+','+c];h+=`<td class="${cl}">${v===null?'-':v}</td>`;}
+    h+='</tr>';}
+  document.getElementById('dp').innerHTML=h;
+  let it='<tr><th>item</th><th>weight</th><th>value</th><th>v / w</th></tr>';
+  items.forEach((x,i)=>{it+=`<tr class="${s.itemCls[i]||''}"><td>${x.n}</td><td>${x.w}</td><td>${x.v}</td><td>${+(x.v/x.w).toFixed(2)}</td></tr>`;});
+  document.getElementById('items').innerHTML=it;
+  document.getElementById('bag').innerHTML=s.taken.map(i=>`<div class="it" style="height:${Math.round(items[i].w/W*116)}px">${items[i].n} (w${items[i].w})</div>`).join('');
+  const bw=s.taken.reduce((a,i)=>a+items[i].w,0),bv=s.taken.reduce((a,i)=>a+items[i].v,0);
+  document.getElementById('baginfo').innerHTML=`weight: <b>${bw}</b> / ${W}<br>value: <b>${bv}</b>`;
+  document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===steps.length-1;
+}
+let timer=null;
+function stop(){clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ Play';}
+function go(k){cur=Math.max(0,Math.min(steps.length-1,k));render();if(cur===steps.length-1)stop();}
+document.getElementById('next').onclick=()=>{stop();go(cur+1)};
+document.getElementById('prev').onclick=()=>{stop();go(cur-1)};
+document.getElementById('reset').onclick=()=>{stop();go(0)};
+slider.oninput=()=>{stop();go(+slider.value)};
+document.getElementById('play').onclick=()=>{if(timer){stop();return;}if(cur===steps.length-1)go(0);
+  document.getElementById('play').textContent='⏸ Pause';timer=setInterval(()=>go(cur+1),+document.getElementById('speed').value);};
+document.getElementById('speed').onchange=()=>{if(timer){stop();document.getElementById('play').click();}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();go(cur+1)}if(e.key==='ArrowLeft'){stop();go(cur-1)}});
+render();
+</script>
+</body>
+</html>
